@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Praktikum 10 — Steganografi dan Watermarking</title>
+<style>
+:root{--navy:#17345c;--blue:#2563eb;--green:#087f5b;--bg:#f3f6fb;--line:#d9e2ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:16px/1.5 Arial,sans-serif;color:#172033}
+header{background:linear-gradient(120deg,#17345c,#2563eb);color:white;padding:28px 18px}
+header .wrap,main{max-width:1000px;margin:auto}h1{margin:0 0 8px;font-size:clamp(24px,4vw,36px)}header p{margin:0;opacity:.95}
+main{padding:18px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+button{border:0;border-radius:8px;padding:10px 14px;background:var(--blue);color:white;font-weight:bold;cursor:pointer}
+button.secondary{background:#e5edf8;color:#17345c}button.green{background:var(--green)}button:disabled{opacity:.5;cursor:not-allowed}
+.tab.active{background:var(--navy);color:white}
+.panel,.card{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+h2{margin:0 0 10px;color:var(--navy)}h3{margin:14px 0 6px}label{display:block;font-weight:bold;margin:12px 0 5px}
+input[type=file],input[type=text],textarea{width:100%;padding:10px;border:1px solid #b9c8da;border-radius:8px;background:white}
+textarea{min-height:90px;resize:vertical}small,.muted{color:#53657b}
+.preview{max-width:100%;max-height:360px;display:block;margin:12px auto;border:1px solid var(--line);border-radius:8px}
+.status{padding:10px 12px;border-radius:8px;background:#eef5ff;margin-top:12px;white-space:pre-wrap}
+.status.ok{background:#e8f7ee;color:#14532d}.status.err{background:#fff0f0;color:#9b1c1c}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.notice{background:#fff8e6;border-left:4px solid #e6a700;padding:12px;border-radius:6px}
+.hidden{display:none}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+footer{text-align:center;color:#63738a;padding:12px 20px 28px}
+canvas{max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block;margin:12px auto}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Praktikum 10: Steganografi dan Watermarking</h1>
+<p>Media praktik untuk pembelajaran keamanan informasi — berjalan di browser, tanpa server.</p>
+</div></header>
+<main>
+<div class="notice"><b>Petunjuk:</b> Gunakan gambar milik sendiri atau gambar yang diizinkan. Praktik ini untuk pembelajaran. Steganografi LSB di halaman ini bukan metode kriptografi dan tidak menjamin kerahasiaan dari pemeriksaan khusus.</div>
+<div class="tabs" role="tablist">
+<button class="tab active" data-tab="steg">10.1 Steganografi</button>
+<button class="tab secondary" data-tab="water">10.2 Watermarking</button>
+</div>
+<section id="steg" class="panel">
+<h2>10.1 Menyisipkan pesan ke dalam gambar</h2>
+<p>Pesan teks disimpan pada bit paling rendah (LSB) dari kanal warna gambar. Gunakan PNG sebagai file hasil agar perubahan piksel tidak dirusak oleh kompresi JPG.</p>
+<label for="stegImage">Langkah 1 — Pilih gambar sumber</label>
+<input id="stegImage" type="file" accept="image/*">
+<img id="stegPreview" class="preview hidden" alt="Pratinjau gambar sumber">
+<div id="stegMeta" class="muted"></div>
+<label for="secret">Langkah 2 — Ketik pesan yang ingin disembunyikan</label>
+<textarea id="secret" placeholder="Contoh: Pesan rahasia kelompok 3"></textarea>
+<div class="row"><button id="encode" class="green">3. Sisipkan Pesan</button><button id="downloadSteg" class="secondary" disabled>4. Unduh gambar PNG</button></div>
+<canvas id="stegCanvas" class="hidden"></canvas>
+<div id="encodeStatus" class="status">Status: pilih gambar dan masukkan pesan terlebih dahulu.</div>
+<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+<h3>5. Ekstraksi pesan</h3>
+<p>Pilih file PNG hasil steganografi yang sudah diunduh. Ini meniru proses penerima membaca pesan.</p>
+<label for="extractImage">Langkah 5 — Pilih gambar PNG hasil steganografi</label>
+<input id="extractImage" type="file" accept="image/png,image/*">
+<div class="row"><button id="extract" >6. Ekstrak Pesan</button></div>
+<label for="extracted">Pesan yang berhasil dibaca</label>
+<textarea id="extracted" readonly placeholder="Pesan hasil ekstraksi akan muncul di sini"></textarea>
+<div id="extractStatus" class="status">Status: belum ada gambar untuk diekstrak.</div>
+</section>
+<section id="water" class="panel hidden">
+<h2>10.2 Membuat watermark pada gambar</h2>
+<p>Watermark adalah penanda visual, misalnya nama pemilik, nama kelompok, atau tahun, yang ditambahkan ke gambar.</p>
+<label for="waterImage">Langkah 1 — Pilih gambar sumber</label>
+<input id="waterImage" type="file" accept="image/*">
+<div class="grid">
+<div>
+<label for="waterText">Langkah 2 — Isi teks watermark</label>
+<input id="waterText" type="text" value="© Kelompok 3 - Informatika 2026" maxlength="120">
+<label for="waterPos">Langkah 3 — Pilih posisi</label>
+<select id="waterPos" style="width:100%;padding:10px;border:1px solid #b9c8da;border-radius:8px">
+<option value="br">Kanan bawah</option><option value="bl">Kiri bawah</option><option value="tr">Kanan atas</option><option value="tl">Kiri atas</option><option value="center">Tengah</option>
+</select>
+<label for="waterSize">Ukuran teks</label>
+<input id="waterSize" type="range" min="14" max="64" value="28" style="width:100%">
+<label for="waterOpacity">Transparansi</label>
+<input id="waterOpacity" type="range" min="20" max="100" value="75" style="width:100%">
+<div class="row"><button id="applyWater" class="green">4. Buat Watermark</button><button id="downloadWater" class="secondary" disabled>5. Unduh PNG</button></div>
+</div>
+<div><p class="muted">Pratinjau hasil akan muncul di bawah setelah tombol “Buat Watermark” ditekan.</p></div>
+</div>
+<canvas id="waterCanvas" class="hidden"></canvas>
+<div id="waterStatus" class="status">Status: pilih gambar untuk memulai.</div>
+</section>
+<section class="card">
+<h2>Catatan penting</h2>
+<ul>
+<li>Watermark yang terlihat dapat membantu menunjukkan identitas karya, tetapi tidak menjamin gambar tidak dapat disalin atau dimanipulasi.</li>
+<li>Steganografi bukan enkripsi. Orang yang mengetahui metode dan formatnya mungkin dapat menemukan pesan.</li>
+<li>Jangan gunakan untuk menyembunyikan informasi pribadi atau data sensitif.</li>
+<li>Semua pemrosesan dilakukan di browser pada perangkat ini; gambar tidak dikirim ke server oleh halaman ini.</li>
+</ul>
+</section>
+</main>
+<footer>Praktikum Keamanan Informasi • Simpan bukti praktik dan jawab pertanyaan analisis dari dosen.</footer>
+<script>
+const $ = id => document.getElementById(id);
+let stegSource = null, waterSource = null, stegReady = false, waterReady = false;
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{
+ document.querySelectorAll('.tab').forEach(b=>{b.classList.remove('active');b.classList.add('secondary')});
+ btn.classList.add('active');btn.classList.remove('secondary');
+ document.querySelectorAll('main section[id]').forEach(s=>s.classList.add('hidden'));
+ $(btn.dataset.tab).classList.remove('hidden');
+}));
+function loadImage(file, callback, statusEl){
+ if(!file){statusEl.textContent='Pilih file gambar terlebih dahulu.';statusEl.className='status err';return;}
+ const reader=new FileReader();
+ reader.onload=()=>{const img=new Image();img.onload=()=>callback(img);img.onerror=()=>{statusEl.textContent='Gambar tidak dapat dibuka.';statusEl.className='status err';};img.src=reader.result;};
+ reader.readAsDataURL(file);
+}
+function status(id,msg,type=''){const el=$(id);el.textContent=msg;el.className='status'+(type?' '+type:'');}
+function downloadCanvas(canvas,name){const a=document.createElement('a');a.download=name;a.href=canvas.toDataURL('image/png');a.click();}
+$('stegImage').addEventListener('change',e=>loadImage(e.target.files[0],img=>{
+ stegSource=img;const c=$('stegCanvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+ const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
+ $('stegPreview').src=img.src;$('stegPreview').classList.remove('hidden');
+ $('stegMeta').textContent=`Ukuran gambar: ${img.naturalWidth} × ${img.naturalHeight} piksel.`;
+ $('downloadSteg').disabled=true;stegReady=false;
+ status('encodeStatus','Gambar siap. Ketik pesan lalu tekan “Sisipkan Pesan”.','ok');
+},$('encodeStatus')));
+$('encode').addEventListener('click',()=>{
+ if(!stegSource){status('encodeStatus','Pilih gambar sumber terlebih dahulu.','err');return;}
+ const msg=$('secret').value;
+ if(!msg){status('encodeStatus','Pesan masih kosong. Ketik pesan terlebih dahulu.','err');return;}
+ const c=$('stegCanvas'),ctx=c.getContext('2d',{willReadFrequently:true});
+ const data=ctx.getImageData(0,0,c.width,c.height), bytes=new TextEncoder().encode(msg);
+ const capacity=Math.floor((data.data.length/4*3-32)/8);
+ if(bytes.length>capacity){status('encodeStatus',`Pesan terlalu panjang untuk gambar ini. Perkiraan kapasitas maksimum: ${Math.max(0,capacity)} byte. Gunakan pesan lebih pendek atau gambar lebih besar.`,'err');return;}
+ const bits=[];
+ const len=bytes.length;
+ for(let i=31;i>=0;i--)bits.push((len>>>i)&1);
+ for(const b of bytes)for(let i=7;i>=0;i--)bits.push((b>>i)&1);
+ let bi=0;
+ for(let p=0;p<data.data.length&&bi<bits.length;p+=4){
+   for(let ch=0;ch<3&&bi<bits.length;ch++){data.data[p+ch]=(data.data[p+ch]&254)|bits[bi++];}
+ }
+ ctx.putImageData(data,0,0);stegReady=true;$('downloadSteg').disabled=false;
+ status('encodeStatus',`Berhasil menyisipkan ${bytes.length} byte pesan. Sekarang unduh sebagai PNG, lalu pilih file itu pada bagian ekstraksi untuk menguji hasilnya.`,'ok');
+});
+$('downloadSteg').addEventListener('click',()=>{if(stegReady)downloadCanvas($('stegCanvas'),'gambar_pesan_steganografi.png');});
+$('extract').addEventListener('click',()=>{
+ const file=$('extractImage').files[0];if(!file){status('extractStatus','Pilih gambar hasil steganografi terlebih dahulu.','err');return;}
+ loadImage(file,img=>{
+  const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+  const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);
+  const arr=ctx.getImageData(0,0,c.width,c.height).data;const bits=[];
+  for(let p=0;p<arr.length;p+=4)for(let ch=0;ch<3;ch++)bits.push(arr[p+ch]&1);
+  if(bits.length<32){status('extractStatus','Gambar terlalu kecil atau bukan gambar hasil praktik ini.','err');return;}
+  let len=0;for(let i=0;i<32;i++)len=(len*2)+bits[i];
+  if(!Number.isSafeInteger(len)||len<1||len>Math.floor((bits.length-32)/8)){status('extractStatus','Pesan tidak ditemukan. Pastikan file PNG yang dipilih adalah hasil dari tombol “Sisipkan Pesan” dan belum diedit atau dikompresi ulang.','err');return;}
+  const bytes=[];let idx=32;
+  for(let j=0;j<len;j++){let b=0;for(let k=0;k<8;k++)b=(b<<1)|bits[idx++];bytes.push(b);}
+  try{$('extracted').value=new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array(bytes));status('extractStatus',`Berhasil mengekstrak pesan (${len} byte).`,'ok');}
+  catch(e){status('extractStatus','Data tidak terbaca sebagai teks UTF-8. Pastikan memilih file hasil yang benar.','err');}
+ },$('extractStatus'));
+});
+$('waterImage').addEventListener('change',e=>loadImage(e.target.files[0],img=>{
+ waterSource=img;waterReady=false;$('downloadWater').disabled=true;
+ status('waterStatus',`Gambar siap (${img.naturalWidth} × ${img.naturalHeight} piksel). Isi teks watermark, atur posisi, lalu tekan “Buat Watermark”.`,'ok');
+},$('waterStatus')));
+$('applyWater').addEventListener('click',()=>{
+ if(!waterSource){status('waterStatus','Pilih gambar sumber terlebih dahulu.','err');return;}
+ const text=$('waterText').value.trim();if(!text){status('waterStatus','Teks watermark tidak boleh kosong.','err');return;}
+ const c=$('waterCanvas');c.width=waterSource.naturalWidth;c.height=waterSource.naturalHeight;
+ const ctx=c.getContext('2d');ctx.drawImage(waterSource,0,0);
+ const scale=c.width/900;const size=Number($('waterSize').value)*Math.max(.5,scale);
+ ctx.font=`bold ${size}px Arial, sans-serif`;ctx.textBaseline='middle';
+ const pad=Math.max(16,c.width*.025), metrics=ctx.measureText(text), tw=metrics.width;
+ const pos=$('waterPos').value;let x=pad,y=pad+size/2;
+ if(pos==='br'){x=c.width-pad-tw;y=c.height-pad-size/2;}
+ if(pos==='bl'){x=pad;y=c.height-pad-size/2;}
+ if(pos==='tr'){x=c.width-pad-tw;y=pad+size/2;}
+ if(pos==='center'){x=(c.width-tw)/2;y=c.height/2;}
+ ctx.save();ctx.globalAlpha=Number($('waterOpacity').value)/100;
+ ctx.lineJoin='round';ctx.strokeStyle='rgba(0,0,0,.65)';ctx.lineWidth=Math.max(2,size*.08);ctx.strokeText(text,x,y);
+ ctx.fillStyle='#ffffff';ctx.fillText(text,x,y);ctx.restore();
+ waterReady=true;$('downloadWater').disabled=false;c.classList.remove('hidden');
+ status('waterStatus','Watermark berhasil dibuat. Periksa posisi dan keterbacaannya, lalu unduh sebagai PNG.','ok');
+});
+$('downloadWater').addEventListener('click',()=>{if(waterReady)downloadCanvas($('waterCanvas'),'gambar_watermark.png');});
+</script>
+</body></html>

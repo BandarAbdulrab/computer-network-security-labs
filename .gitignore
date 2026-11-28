@@ -1,0 +1,32 @@
+# Compiled C binaries & object files
+*.exe
+*.out
+*.o
+*.obj
+*.pdb
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# VirtualBox & VM disk images (Practice 09)
+*.iso
+*.vdi
+*.vmdk
+*.ova
+*.ovf
+*.vbox*
+
+# Office lock files & temp artifacts
+~$*.docx
+~$*.pptx
+*.tmp
+
+# Safety guard: never commit literal EICAR test files
+*eicar*.txt
+*eicar*.com
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
